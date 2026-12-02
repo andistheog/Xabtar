@@ -1,0 +1,502 @@
+To make the games work automatically for everyone who visits your site (without them needing to download files or pick anything manually), your index.html and all cl*.html game files must be hosted together on a web server—or point to an online CDN/host where those cl*.html files are already uploaded.
+Here are the two ways to make that happen:
+------------------------------
+## Option 1: Host Your Folder Online (Recommended — 100% Reliable)
+If you upload your index.html along with all your cl*.html files to a free static web host, anyone who visits your link will be able to click and play every game immediately.
+
+* Step 1 — Organize your folder: Put index.html and all 41 cl*.html files (like clADOFAI.html, clamongus.html, etc.) in the same folder on your computer.
+* Step 2 — Deploy to a free host:
+* [GitHub Pages](https://pages.github.com/): Create a free repository, upload index.html and all cl*.html files, and enable GitHub Pages in Settings -> Pages.
+   * [Netlify Drop](https://app.netlify.com/drop): Drag and drop your entire folder onto the page to get an instant live URL.
+   * [Vercel](https://vercel.com/) or [Cloudflare Pages](https://pages.cloudflare.com/): Upload the folder for free global hosting with no bandwidth limits.
+* Step 3 — Share your link: Visitors simply open your site, click Play, and the game loads right inside xabtar automatically.
+
+------------------------------
+## Option 2: Point BASE_URL to an Existing Online Host
+If those cl*.html files are already hosted online (for example, on a GitHub repository, jsDelivr CDN, or Firebase app), you do not even need to upload the game files yourself—you just set the BASE_URL in your HTML to that folder's URL.
+Here is the clean, visitor-ready xabtar HTML (with the local file-picker removed and a BASE_URL setting at the top of the script):
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xabtar — Gaming Portal</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    canvas#particleCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 60px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+
+    .logo {
+      width: 84px;
+      height: 84px;
+      margin-bottom: 14px;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.25));
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+      cursor: pointer;
+    }
+
+    .logo:hover {
+      transform: rotate(90deg) scale(1.06);
+      filter: drop-shadow(0 0 22px rgba(140, 185, 255, 0.6));
+    }
+
+    h1 {
+      font-size: clamp(2.8rem, 5.5vw, 4.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2vw, 1.3rem);
+      color: #cccccc;
+      min-height: 1.6em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.2em;
+      background-color: #ffffff;
+      margin-left: 4px;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Search Bar */
+    .controls {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 15, 18, 0.85);
+      color: #ffffff;
+      font-size: 0.98rem;
+      outline: none;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .search-input:focus {
+      border-color: rgba(140, 185, 255, 0.65);
+      box-shadow: 0 0 18px rgba(140, 185, 255, 0.22);
+    }
+
+    .game-count {
+      font-size: 0.88rem;
+      color: #8e95a2;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    /* One-by-One Game Grid */
+    .games-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 18px;
+    }
+
+    .game-card {
+      background: rgba(14, 14, 17, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      backdrop-filter: blur(10px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+    }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(140, 185, 255, 0.55);
+      box-shadow: 0 10px 28px rgba(140, 185, 255, 0.15);
+    }
+
+    .game-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #ffffff;
+      color: #000000;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .game-card:hover .play-btn {
+      background: #8cb9ff;
+      border-color: #8cb9ff;
+      color: #000000;
+    }
+
+    /* Fullscreen Game Modal Player */
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.96);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+    }
+
+    .player-overlay.active {
+      display: flex;
+    }
+
+    .player-topbar {
+      height: 54px;
+      padding: 0 20px;
+      background: #0a0a0c;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .player-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-actions {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .player-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .player-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .player-btn.close {
+      background: #e53935;
+      border-color: #e53935;
+    }
+
+    iframe#gameFrame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #000000;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particleCanvas"></canvas>
+
+  <div class="container">
+    <header class="hero">
+      <svg class="logo" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org" aria-label="xabtar logo">
+        <g stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 46 44 C 46 37, 42 35, 36 35 L 18 35 L 34 19 C 38 15, 43 17, 46 21" />
+          <path d="M 46 44 C 46 37, 42 35, 36 35 L 18 35 L 34 19 C 38 15, 43 17, 46 21" transform="rotate(90 50 50)" />
+          <path d="M 46 44 C 46 37, 42 35, 36 35 L 18 35 L 34 19 C 38 15, 43 17, 46 21" transform="rotate(180 50 50)" />
+          <path d="M 46 44 C 46 37, 42 35, 36 35 L 18 35 L 34 19 C 38 15, 43 17, 46 21" transform="rotate(270 50 50)" />
+        </g>
+      </svg>
+
+      <h1>xabtar</h1>
+      <div class="subtitle">
+        <span id="typed-text"></span><span class="cursor"></span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search 41 games...">
+    </div>
+
+    <div class="game-count" id="gameCount">41 Games Available</div>
+
+    <main class="games-grid" id="gamesGrid"></main>
+  </div>
+
+  <!-- Fullscreen Game Player Overlay -->
+  <div class="player-overlay" id="playerOverlay">
+    <div class="player-topbar">
+      <div class="player-title" id="activeGameTitle">xabtar // Playing</div>
+      <div class="player-actions">
+        <a id="openNewTabLink" class="player-btn" href="#" target="_blank" rel="noopener">Open in New Tab</a>
+        <button class="player-btn" onclick="toggleFullscreen()">Fullscreen</button>
+        <button class="player-btn close" onclick="closeGame()">Close</button>
+      </div>
+    </div>
+    <iframe id="gameFrame" src="" allowfullscreen></iframe>
+  </div>
+
+  <script>
+    // =========================================================
+    // SET BASE_URL:
+    // Leave as "./" if you upload the cl*.html files into the same
+    // folder as index.html on GitHub Pages / Netlify / Vercel.
+    // Or replace with the full URL folder where the files are hosted
+    // (for example: "https://your-host.com").
+    // =========================================================
+    const BASE_URL = "./";
+
+    const games = [
+      { title: "A Dance of Fire and Ice", file: "clADOFAI.html" },
+      { title: "A Dark Room", file: "clADarkRoom.html" },
+      { title: "A Date With Death", file: "cladatewithdeath.html" },
+      { title: "A Day In The Office", file: "cladayintheoffice.html" },
+      { title: "A Game About Balls With Weapons", file: "clagameaboutballswithweapons.html" },
+      { title: "Advent Neon", file: "cladventneon.html" },
+      { title: "Adventure Capitalist", file: "clAdventureCapatalist.html" },
+      { title: "Ahoy Survival", file: "clahoysurvival.html" },
+      { title: "Airline Tycoon Idle", file: "clairlinetycoonidle.html" },
+      { title: "Agar.io Lite", file: "clagariolite.html" },
+      { title: "Ages of Conflict", file: "clagesofconflict.html" },
+      { title: "Alien Sky Invasion", file: "clalienskyinvasion.html" },
+      { title: "Allocation", file: "clallocation.html" },
+      { title: "Amazing Strange Rope Police", file: "clstreangeropepolice.html" },
+      { title: "Amidst The Sky", file: "clamidstthesky.html" },
+      { title: "Among Us", file: "clamongus.html" },
+      { title: "Amorphous +", file: "clamorphous.html" },
+      { title: "Ancient Sins", file: "clancientsins.html" },
+      { title: "Angry Birds", file: "clangrybirds.html" },
+      { title: "Angry Birds 2", file: "clangrybirds2.html" },
+      { title: "Angry Birds Epic", file: "clangrybirdsepic.html" },
+      { title: "Angry Birds Online", file: "clangrybirdsonline.html" },
+      { title: "Angry Birds Showdown", file: "clangrybirdsshowdown.html" },
+      { title: "Angry Birds Slingshot Frenzy", file: "clangrybirdsslingshotfrenzy.html" },
+      { title: "Animal Crossing (GAME CUBE PORT)", file: "clanimalcrossing.html" },
+      { title: "Antimatter Dimensions", file: "clantimatterdimensions.html" },
+      { title: "Ant Art Tycoon", file: "clantarttycoon.html" },
+      { title: "Apes vs. Helium", file: "clapesvshelium.html" },
+      { title: "Aquapark.io", file: "claquaparkio.html" },
+      { title: "Arcade Volley", file: "clarcadevolley.html" },
+
+{ title: "Archery World Tour", file: "clarcheryworldtour.html" },
+{ title: "Archesspelago", file: "clarchesspelago.html" },
+{ title: "Arsonate", file: "clarsonate.html" },
+{ title: "Are We There Yet", file: "clarewethereyet.html" },
+{ title: "Arthur’s Nightmare", file: "clarthuarsnightmare.html" },
+{ title: "Ascent", file: "clascent.html" },
+{ title: "Assessment Examination", file: "classesmentexaminationque.html" },
+{ title: "As Duty Demands", file: "clasdutydemands.html" },
+{ title: "Asteroids", file: "clasteroidsALT.html" },
+{ title: "A Small World Cup", file: "clasmallworldcup.html" },
+{ title: "Aviamasters", file: "claviamastersbuggy.html" }
+];
+const gamesGrid = document.getElementById("gamesGrid");
+const searchInput = document.getElementById("searchInput");
+const gameCount = document.getElementById("gameCount");
+function renderGames(filter = "") {
+gamesGrid.innerHTML = "";
+const query = filter.toLowerCase().trim();
+const filtered = games.filter(game =>
+game.title.toLowerCase().includes(query)
+);
+gameCount.textContent = filtered.length === games.length
+? ${games.length} Games Available
+: Showing ${filtered.length} of ${games.length} games;
+filtered.forEach(game => {
+const gameUrl = BASE_URL + game.file;
+const card = document.createElement("div");
+card.className = "game-card";
+card.innerHTML = <h2 class="game-title">${game.title}</h2> <button class="play-btn" type="button">Play</button>;
+card.addEventListener("click", () => openGame(game.title, gameUrl));
+gamesGrid.appendChild(card);
+});
+}
+searchInput.addEventListener("input", (e) => renderGames(e.target.value));
+renderGames();
+// Player Overlay Controls
+const playerOverlay = document.getElementById("playerOverlay");
+const gameFrame = document.getElementById("gameFrame");
+const activeGameTitle = document.getElementById("activeGameTitle");
+const openNewTabLink = document.getElementById("openNewTabLink");
+function openGame(title, url) {
+activeGameTitle.textContent = xabtar // ${title};
+openNewTabLink.href = url;
+gameFrame.src = url;
+playerOverlay.classList.add("active");
+}
+function closeGame() {
+playerOverlay.classList.remove("active");
+gameFrame.src = "";
+}
+function toggleFullscreen() {
+if (!document.fullscreenElement) {
+gameFrame.requestFullscreen().catch(() => {});
+} else {
+document.exitFullscreen();
+}
+}
+// Live Typing Effect
+const phrases = [
+"Welcome to Freedom",
+"Welcome to Humanity",
+"Welcome to Gaming"
+];
+const typedTextElement = document.getElementById("typed-text");
+let phraseIndex = 0;
+let charIndex = 0;
+let isDeleting = false;
+function typeLoop() {
+const currentPhrase = phrases[phraseIndex];
+if (isDeleting) {
+typedTextElement.textContent = currentPhrase.substring(0, charIndex - 1);
+charIndex--;
+} else {
+typedTextElement.textContent = currentPhrase.substring(0, charIndex + 1);
+charIndex++;
+}
+let delay = isDeleting ? 45 : 85;
+if (!isDeleting && charIndex === currentPhrase.length) {
+delay = 1600;
+isDeleting = true;
+} else if (isDeleting && charIndex === 0) {
+isDeleting = false;
+phraseIndex = (phraseIndex + 1) % phrases.length;
+delay = 400;
+}
+setTimeout(typeLoop, delay);
+}
+typeLoop();
+// Falling Streak Particle Canvas
+const canvas = document.getElementById("particleCanvas");
+const ctx = canvas.getContext("2d");
+let width, height;
+let particles = [];
+const particleCount = 110;
+function resizeCanvas() {
+width = canvas.width = window.innerWidth;
+height = canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+class Particle {
+constructor() {
+this.reset(true);
+}
+reset(initial = false) {
+this.x = Math.random() * width;
+this.y = initial ? Math.random() * height : -20;
+this.speed = 1.2 + Math.random() * 2.8;
+this.length = 6 + Math.random() * 12;
+this.opacity = 0.25 + Math.random() * 0.65;
+const isBlueish = Math.random() > 0.65;
+this.color = isBlueish
+? rgba(140, 185, 255, ${this.opacity})
+: rgba(255, 255, 255, ${this.opacity});
+}
+update() {
+this.y += this.speed;
+if (this.y > height + this.length) {
+this.reset(false);
+}
+}
+draw() {
+ctx.beginPath();
+ctx.strokeStyle = this.color;
+ctx.lineWidth = 1.5;
+ctx.lineCap = "round";
+ctx.moveTo(this.x, this.y);
+ctx.lineTo(this.x, this.y + this.length);
+ctx.stroke();
+}
+}
+for (let i = 0; i < particleCount; i++) {
+particles.push(new Particle());
+}
+function animateParticles() {
+ctx.clearRect(0, 0, width, height);
+for (const p of particles) {
+p.update();
+p.draw();
+}
+requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+
+
